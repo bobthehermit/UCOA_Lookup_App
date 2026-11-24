@@ -53,6 +53,17 @@ h1, h2, h3, h4 { color: #245d62; font-weight: 600; }
 .ped-rule .t { flex: 1; background: #245d62; }
 .desc-box { background: #f7f6f2; border-left: 3px solid #edc872; padding: 10px 14px;
             border-radius: 0 6px 6px 0; font-size: 13px; color: #3a3a38; line-height: 1.55; }
+.desc-box.fallback { border-left-color: #cdd7d3; color: #55605c; font-style: italic; }
+/* formatted PSAB text (PSABHtml): paragraphs, numbered lists, roman-numeral sub-lists, footnotes */
+.desc-box p { margin: 0 0 .65em; }
+.desc-box p:last-child { margin-bottom: 0; }
+.desc-box ol, .desc-box ul { margin: .25em 0 .65em 0; padding-left: 1.9em; }
+.desc-box li { margin-bottom: .3em; font-size: 13px; }
+.desc-box ol.psab-roman { list-style-type: lower-roman; margin-top: .35em; }
+.desc-box ul.psab-codes { list-style: none; padding-left: .4em; }
+.desc-box .psab-footnote { font-size: 12px; color: #6b6b66; border-top: 1px solid #e3e3dd;
+                           padding-top: .5em; margin-top: .8em; }
+.psab-page { font-size: 12px; color: #7a8a86; margin: 4px 0 10px; }
 a { color: #245d62; text-decoration: none; }
 a:hover { color: #1a474b; text-decoration: underline; }
 .stDownloadButton button { background: #245d62; color: #fff !important; border: none; }

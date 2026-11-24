@@ -91,8 +91,30 @@ def name_of(dim: str, code: str) -> str:
 
 
 def psab_of(dim: str, code: str) -> str:
+    """Plain-text description: used for searching, not for display."""
     t = look[dim]
     return t.at[code, "PSABDescription"] if code in t.index else ""
+
+
+def psab_box(dim: str, code: str) -> None:
+    """Show a code's PSAB description the way the manual formats it.
+
+    PSABHtml is the same text as PSABDescription, but with the manual's paragraphs,
+    numbered lists and bolding kept as HTML (built by psab_extract.py). st.write on the
+    plain text runs those lists together, so display always uses the HTML; the
+    .desc-box styles for it live in ui_common.py.
+    """
+    t = look[dim]
+    html = page = ""
+    if code in t.index:
+        html = t.at[code, "PSABHtml"] or t.at[code, "PSABDescription"]
+        page = t.at[code, "PSABPage"]
+    if not html:
+        st.markdown('<div class="desc-box fallback">No PSAB description on file.</div>',
+                    unsafe_allow_html=True)
+        return
+    where = f'<div class="psab-page">PSAB Supplement 3, page {page}</div>' if page else ""
+    st.markdown(f'<div class="desc-box">{html}</div>{where}', unsafe_allow_html=True)
 
 
 # ─── Header ───────────────────────────────────────────────────────────
@@ -179,10 +201,9 @@ if mode == "By code":
     if not open_funds:
         st.warning(f"{DIM_LABEL[dim]} {code} is not open on any fund. It exists in the chart of "
                    "accounts, but no chart line uses it.")
-        desc = psab_of(dim, code)
-        if desc:
+        if psab_of(dim, code):
             with st.expander("PSAB description"):
-                st.write(desc)
+                psab_box(dim, code)
         st.stop()
 
     others = [d for d in DIM_LABEL if d != dim]
@@ -195,10 +216,9 @@ if mode == "By code":
               f"{top.index[0]} · {int(top.iloc[0])} funds",
               help=name_of(main_other, top.index[0]))
 
-    desc = psab_of(dim, code)
-    if desc:
+    if psab_of(dim, code):
         with st.expander("PSAB description"):
-            st.write(desc)
+            psab_box(dim, code)
 
     # ── By fund family ────────────────────────────────────────────────
     all_fams = pd.Series(sorted(summary.index)).map(family_of).value_counts()
@@ -318,7 +338,7 @@ c4.metric("Width", info.width.title())
 fund_psab = psab_of("fund", fund)
 if fund_psab:
     with st.expander("PSAB description of this fund"):
-        st.write(fund_psab)
+        psab_box("fund", fund)
 
 # ─── This fund's lines ────────────────────────────────────────────────
 # Boolean filter: (lines.fund == fund) is a True/False column; df[mask] keeps the Trues.
@@ -368,7 +388,7 @@ if view.empty:
     )
     st.stop()
 
-st.caption(f"{len(view):,} line group(s). Click a row for the PSAB descriptions.")
+st.caption(f"{len(view):,} line group(s). Tick a row for its PSAB descriptions.")
 
 # on_select="rerun" makes a row click re-run the script; the clicked row
 # number comes back in event.selection.rows.
@@ -395,18 +415,26 @@ if event.selection.rows:
     d1, d2 = st.columns(2)
     with d1:
         st.markdown(f"**Function {r.function} — {r.function_name}**")
-        st.write(psab_of("function", r.function) or "_No PSAB description on file._")
+        psab_box("function", r.function)
     with d2:
         st.markdown(f"**Object {r.object} — {r.object_name}**")
-        st.write(psab_of("object", r.object) or "_No PSAB description on file._")
+        psab_box("object", r.object)
     st.markdown(f"**Program {r.program} — {name_of('program', r.program)}**")
+    psab_box("program", r.program)
     if r.job_classes:
         st.markdown("**Job classes open on this line**")
         st.dataframe(
             pd.DataFrame({"Job class": jc, "Name": name_of("job_class", jc)} for jc in r.job_classes.split(", ")),
             hide_index=True, width="content",
         )
-
+else:
+    st.markdown(
+        '<div class="desc-box fallback">'
+        "Tick a row's checkbox to see its PSAB descriptions "
+        "for its function, object and program."
+        '</div>',
+        unsafe_allow_html=True,
+    )
 # ─── Download ─────────────────────────────────────────────────────────
 # Full detail (one row per job class), limited to the filtered groups above.
 keys = view[["account_type", "function", "object", "program"]]
