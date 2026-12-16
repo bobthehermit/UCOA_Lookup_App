@@ -304,7 +304,7 @@ fund,fund_name,expenditure_lines,function_object_pairs,functions,objects,job_cla
 27517,Critical Thinking and Problem Solving,4821,498,12,105,53,10,wide open
 27518,FY25 and FY26 Turnaround pilot projects APS / reg 2024 HB2 page 272 to 274,217,49,3,28,11,4,narrow
 27519,FY25 FY26 Aztec support for growth & development career readiness (reg 2024 HB2 pages 272-274),551,115,8,45,11,5,moderate
-27520,"FY25-28 Math Lab Pilot Laws of 2025, 1st Session, Ch160, Sec5 (One Time Special Appropriations) p225",126,48,2,27,7,4,narrow
+27520,"FY25-28 Math Lab Pilot Laws of 2025, 1st Session, Ch160, Sec5 (One Time Special Appropriations) p225",136,48,2,27,8,4,narrow
 27521,FY25 FY26 Hobbs Programmatic Operational Costs reg 2024 HB 2 page 273 12 (g),2896,106,6,55,32,4,moderate
 27522,FY25 FY26 operational costs and resources Hobbs Lovington CTE (reg 2024 HB2 pages 272-274),551,115,8,45,11,5,moderate
 27523,"FY24 FY25 Train secondary educators in evidence-based reading instruction, reg 2024, HB2, page 213",773,59,5,36,11,10,moderate
@@ -340,7 +340,7 @@ fund,fund_name,expenditure_lines,function_object_pairs,functions,objects,job_cla
 27573,CTE Junior Bill SB192 reg 2023 Robert F Kennedy 75k,4801,499,12,106,53,7,wide open
 27574,CTE Junior Bill SB192 reg 2023 APS 75k,4801,499,12,106,53,7,wide open
 27575,"Bilingual Multiculatural Ed Laws of 2023,Session 1,Chapt 210, Sec4,Item I",458,116,6,33,18,5,moderate
-27579,Suicide Prevention and Youth Behavioral Health Supports,130,46,3,27,7,4,narrow
+27579,Suicide Prevention and Youth Behavioral Health Supports,246,103,8,37,11,4,moderate
 27580,Aldo Leopold Fund Programs FY24 SB192,112,46,3,24,3,3,narrow
 27582,"Math Achievement Laws of 2023, 1st session Chap 210, Sec 4, Item I Other Education, P 132",50,27,1,27,3,3,narrow
 27583,"Behavioral health support Laws of 2023, 1st Session, Chap 210, Sec 5, p. 219-222",352,66,3,26,18,6,moderate
@@ -356,6 +356,7 @@ fund,fund_name,expenditure_lines,function_object_pairs,functions,objects,job_cla
 27595,NextGen CTE Special Award,4802,500,12,106,53,10,wide open
 27596,"FY27 Math Lab RRPS, reg. 2026 HB 2 page 272",126,48,2,27,7,4,narrow
 27597,"FY27 Food Bridge Fund, 2025 1st Special Session HB 1 page 4 lines 19-23",5,5,1,5,1,3,narrow
+27598,Public School AED Purchase and Supply Fund,2,2,1,2,1,1,narrow
 27901,Indian Education Act Funding HB2 regular 2023,1888,170,6,44,26,5,broad
 27902,Native Language Fellows HB2 regular 2023,1858,146,5,43,24,5,moderate
 27903,Native American Community Based Immersion Schools Prek-12 HB2 regular 2023,1781,148,5,43,25,5,moderate

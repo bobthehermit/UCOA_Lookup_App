@@ -1,13 +1,13 @@
-# Rules audit — 2026-11-12 12:53
+# Rules audit — 2026-12-16 13:47
 
-Every `forbid` / `require` rule checked against the 1,518,900 expenditure lines open on 468 funds. **Existing lines are grandfathered** — this shows where the chart is looser than the rules, so we don't widen it further.
+Every `forbid` / `require` rule checked against the 1,519,028 expenditure lines open on 469 funds. **Existing lines are grandfathered** — this shows where the chart is looser than the rules, so we don't widen it further.
 
 | Rule | Status | Existing lines | Funds | Title |
 |---|---|---:|---:|---|
 | R013 | settled | 22 | 6 | 53330 Professional Development is used only with functions 2200, 2300, 2400, 2500, 2600, 2700, 3100 and 3300 |
 | R002 | settled | 4 | 2 | 55819 is used only with function 1000 |
 | R016 | settled | 0 | 0 | 53215 (licensed counselor services) is used only with functions 2100 and 3300 |
-| R020 | proposed | 3 | 2 | 56116 Food is used only with function 3100 |
+| R020 | settled | 3 | 2 | 56116 Food is used only with function 3100 |
 | R004 | settled | 0 | 0 | A job class is used only with salary and benefit objects (51xxx, 52xxx) |
 | R005 | settled | 0 | 0 | Salary objects (51xxx) need a job class |
 | R040 | proposed | 6,101 | 380 | Programs 1010, 1020, 3000 and 4010 are used only with function 1000 (Instruction) |
@@ -16,6 +16,7 @@ Every `forbid` / `require` rule checked against the 1,518,900 expenditure lines 
 | R043 | proposed | 321 | 3 | Program 4020 (At-Risk) in funds 11000, 15100 and 15200 is used with functions 1000, 2200–2700 and 2900 |
 | R044 | proposed | 0 | 0 | Program 4060 (English Learners) outside funds 11000, 15100 and 15200 is used only with function 1000 |
 | R045 | proposed | 0 | 0 | Program 4060 (English Learners) in funds 11000, 15100 and 15200 is used with functions 1000, 2100, 2200, 2300 and 2400 |
+| R026 | proposed | 110 | 60 | 58215 Restricted Expenditures is used only in operational funds (11000, 15100, 15200) |
 
 ## R013 — 53330 Professional Development is used only with functions 2200, 2300, 2400, 2500, 2600, 2700, 3100 and 3300
 
@@ -144,3 +145,25 @@ Funds: 12000, 14000, 21000, 22000, 24101, 24102, 24103, 24104, 24106, 24107, 241
 | 2100 | 52313 | 4020 | 3 |
 
 Funds: 11000, 15100, 15200
+
+## R026 — 58215 Restricted Expenditures is used only in operational funds (11000, 15100, 15200)
+
+110 existing lines on 60 funds. Basis: PSAB Supp. 3, object 58215 — budget earmarked or set aside for unassigned cash balance. GASB 54 ¶17: the general fund is the only fund that reports a positive unassigned fund balance; special revenue funds rest on restricted or committed resources. 6.20.2.13(D) NMAC: school districts budget on a cash basis.
+
+| Function | Object | Funds |
+|---|---|---:|
+| 2900 | 58215 | 55 |
+| 2100 | 58215 | 8 |
+| 1000 | 58215 | 6 |
+| 4000 | 58215 | 6 |
+| 2200 | 58215 | 5 |
+| 2700 | 58215 | 5 |
+| 3300 | 58215 | 5 |
+| 2300 | 58215 | 3 |
+| 2400 | 58215 | 3 |
+| 2500 | 58215 | 3 |
+| 2600 | 58215 | 3 |
+| 3100 | 58215 | 3 |
+| 5000 | 58215 | 2 |
+
+Funds: 24102, 24308, 24310, 24330, 24332, 26221, 26224, 26244, 27101, 27121, 27123, 27125, 27127, 27128, 27130, 27131, 27133, 27134, 27135, 27136, 27199, 27202, 27400, 27417, 27502, 27504, 27505, 27506, 27507, 27509 … (+30 more)
