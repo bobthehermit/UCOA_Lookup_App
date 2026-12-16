@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse, sys
 from pathlib import Path
 import pandas as pd
+import build_info
 
 # ─────────────────────────────────────────────────────────────────────
 # COA report structure (stacked SSRS export; columns reused per section).
@@ -260,6 +261,7 @@ def main():
               f"{described:4d} described | {hist:3d} historical")
 
     (data_dir / "_build_audit.md").write_text("\n".join(audit_lines), encoding="utf-8")
+    build_info.stamp(data_dir, "codes", source=Path(args.report_csv).name)
     print("\n" + "\n".join(audit_lines))
     print(f"\nWrote source of truth to {data_dir.resolve()}  (commit it to log the change)")
 

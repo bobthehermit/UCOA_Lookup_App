@@ -24,6 +24,8 @@ Reference explorer for the New Mexico Uniform Chart of Accounts (UCOA), School B
 | Chart Line Listing Report | Every open chart line (~1.5M rows) | ~280 MB | **No** (gitignored; only the built outputs are committed) |
 | PSAB Supplement 3 | Official names and descriptions | PDF | psab/*.csv yes |
 
+Each build also records when it ran in `data/_build_info.json` (see `build_info.py`). The app shows those times as "Pulled from OBMS"; a file's own modification time is useless on Streamlit Cloud, where every file looks as new as the last deploy.
+
 `data/` holds generated files. Never edit them by hand. Commit them after every build, so `git diff` shows what changed in OBMS.
 
 ## First-time setup (new or restored machine)
@@ -84,9 +86,13 @@ Do Refresh A before B when you do both, so new codes have names when the lines s
 
 At a new fiscal year, pick the new chart of accounts in both reports. The script prints the chart name at the top of `_chart_lines_audit.md`; check it's the year you meant.
 
+### Log it in CHANGELOG.md
+
+Add an entry at the top of `CHANGELOG.md` (the app's *What's new* page and sidebar box read it). Copy the facts from `data/_build_audit.md` and `data/_chart_lines_audit.md`, in plain language for program managers and SBOs. Start each bullet with its label: **App**, **Data · codes**, **Data · chart lines**, **Rules** or **Maintenance**. The instructions are in a comment at the top of the file.
+
 ### Commit and push
 
-    git add data "COA Configuration Report.csv"
+    git add data "COA Configuration Report.csv" CHANGELOG.md
     git commit -m "UCOA refresh YYYY-MM-DD (codes + lines)"
     git push
 
@@ -99,9 +105,13 @@ The app picks up changes on its next load, or hit **Refresh data** in the sideba
 1. `python psab_extract.py` on the new Supplement 3 PDF, output to `./psab` (see the script's header for options).
 2. Commit `psab/`, then run Refresh A so the descriptions flow into `data/`.
 
+## When the app changes
+
+Add an **App** bullet to `CHANGELOG.md` in the same commit, so users see it under *What's new*.
+
 ## When coding rules change
 
-Edit `config/rules.yaml` (`proposed` first, `settled` once confirmed), then `python audit_rules.py` to see how much of the existing chart the rule touches. The *Coding rules* and *Check a request* pages read the YAML fresh, so no rebuild is needed.
+Edit `config/rules.yaml` (`proposed` first, `settled` once confirmed), then `python audit_rules.py` to see how much of the existing chart the rule touches. The *Coding rules* and *Check a request* pages read the YAML fresh, so no rebuild is needed. Log settled or new rules as **Rules** in `CHANGELOG.md`.
 
 ## Run the app
 

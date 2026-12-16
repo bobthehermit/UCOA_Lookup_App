@@ -46,6 +46,8 @@ from pathlib import Path
 
 import pandas as pd
 
+import build_info
+
 # Columns as OBMS names them in the export header.
 CODE_COLS = {
     "AccountType": "account_type",
@@ -190,6 +192,7 @@ def main() -> None:
     lines.to_parquet(parquet_path, index=False, compression="zstd")
 
     write_audit(args.out, coa_name, lines, old, summary)
+    build_info.stamp(args.out, "lines", source=args.csv.name, chart=coa_name, count=len(lines))
 
     size_mb = parquet_path.stat().st_size / 1_048_576
     print(f"Wrote {parquet_path} ({len(lines):,} lines, {size_mb:.1f} MB)")

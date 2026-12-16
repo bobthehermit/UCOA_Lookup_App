@@ -140,7 +140,7 @@ st.sidebar.caption("School Budget Bureau")
 
 # Page menu (shared with the other pages — see ui_common.py). The automatic
 # Streamlit menu is switched off in .streamlit/config.toml.
-from ui_common import sidebar_nav, page_cards
+from ui_common import sidebar_nav, page_cards, sidebar_data_status, sidebar_whats_new
 sidebar_nav()
 
 # ═════════════════════════════════════════════════════════════════════
@@ -685,15 +685,25 @@ if load_errors and all(df.empty for df in all_data.values()):
         st.caption(err)
     st.stop()
 
-st.sidebar.success(f"Source of truth built {built_ts}")
+# When the data was pulled from OBMS: read from data/_build_info.json, which the build
+# scripts write (see build_info.py). built_ts (file modification time) is no longer shown:
+# on Streamlit Cloud it is the deploy time, not the build time.
+sidebar_data_status()
+sidebar_whats_new()
 for err in load_errors:
     st.sidebar.warning(err)
 
 # ── Dimension selector ────────────────────────────────────────────────
+# One control answers "which dimension?". "All" (the default) searches every dimension at
+# once; picking one dimension browses it page by page and turns on its own filters.
+# (This replaces the old "All dimensions" checkbox beside the search box, which could
+# disagree with the radio.)
 st.sidebar.markdown("### Dimension")
-dim_options = list(DIM_FILES.keys())
-dim_counts  = {d: len(all_data.get(d, [])) for d in dim_options}
-dim_labels  = [f"{d}  ({dim_counts[d]})" for d in dim_options]
+ALL = "All"
+dim_options = [ALL] + list(DIM_FILES.keys())
+dim_counts  = {d: len(all_data.get(d, [])) for d in DIM_FILES}
+dim_counts[ALL] = sum(dim_counts.values())
+dim_labels  = [f"{d}  ({dim_counts[d]:,})" for d in dim_options]
 dim_idx = st.sidebar.radio(
     "Select dimension",
     range(len(dim_options)),
@@ -701,9 +711,15 @@ dim_idx = st.sidebar.radio(
     label_visibility="collapsed",
 )
 active_dim = dim_options[dim_idx]
-df_active  = all_data.get(active_dim, pd.DataFrame())
+search_all = active_dim == ALL
+df_active  = pd.DataFrame() if search_all else all_data.get(active_dim, pd.DataFrame())
 cfg        = DIM_CONFIG.get(active_dim, {})
 type_col   = cfg.get("type_col", "")
+
+# Columns present in the current view. With "All", a filter is offered if any dimension
+# has the column (every dimension carries Status and PSABDescription).
+view_cols = (set().union(*(set(d.columns) for d in all_data.values())) if search_all
+             else set(df_active.columns))
 
 # ── Filters ───────────────────────────────────────────────────────────
 st.sidebar.markdown("### Filters")
@@ -733,13 +749,13 @@ show_nces_only = st.sidebar.checkbox("Required for NCES reporting")
 
 # Universal status filter (every dimension carries Status now)
 show_active_only = False
-if "Status" in df_active.columns:
+if "Status" in view_cols:
     show_active_only = st.sidebar.checkbox("Active only (exclude Historical)")
 
 # PSAB coverage filter
 show_described_only = False
 show_undescribed_only = False
-if "PSABDescription" in df_active.columns:
+if "PSABDescription" in view_cols:
     show_described_only   = st.sidebar.checkbox("Has PSAB description")
     show_undescribed_only = st.sidebar.checkbox("Missing PSAB description")
 
@@ -754,14 +770,11 @@ if st.sidebar.button("Reset filters"):
     st.rerun()
 
 # ── Search ────────────────────────────────────────────────────────────
-s1, s2 = st.columns([3, 1])
-with s1:
-    search = st.text_input("Search", placeholder="Code, name, description, grant name…").strip()
-with s2:
-    st.markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
-    search_all = st.checkbox("All dimensions", value=True,
-                             help="Search and filter every UCOA dimension at once. Untick to work "
-                                  "in the one dimension selected in the sidebar.")
+where = "all dimensions" if search_all else active_dim.lower() + " codes"
+# key="search": the label changes with the dimension, and Streamlit treats a widget with a
+# new label as a new widget (empty). A fixed key keeps what you typed when you switch.
+search = st.text_input(f"Search {where}", placeholder="Code, name, description, grant name…",
+                       key="search").strip()
 
 FUND_ROLLUPS = _rollup_codes(all_data.get("Fund", pd.DataFrame()),
                              DIM_CONFIG["Fund"].get("parent_col", ""))
@@ -828,17 +841,37 @@ def _shared_filters(df: pd.DataFrame) -> pd.DataFrame:
         df = df[df["PSABDescription"].str.len() == 0]
     return df
 
-# With "All dimensions" ticked, a search OR one of the shared filters shows results from
-# every dimension. With nothing typed and nothing filtered there would be ~1,300 codes to
-# list, so the page falls through to browsing the dimension picked in the sidebar.
+# With "All" picked, a search OR one of the shared filters shows grouped results from every
+# dimension. With nothing typed and nothing filtered there would be ~1,300 codes to list, so
+# instead we show a starting point: how many codes each dimension has, and a hint.
 shared_filter_on = (avail_choice != "All codes" or show_nces_only or show_active_only
                     or show_described_only or show_undescribed_only)
 
-if search_all and (search or shared_filter_on):
+if search_all and not (search or shared_filter_on):
+    cols = st.columns(len(DIM_FILES))
+    for col, dim in zip(cols, DIM_FILES):
+        col.markdown(_metric_card(dim, dim_counts[dim]), unsafe_allow_html=True)
+    st.markdown("<div style='height:.8rem'></div>", unsafe_allow_html=True)
+    st.info("Type a code or a word above to search all "
+            f"{dim_counts[ALL]:,} codes, or pick a dimension on the left to browse it page by page.")
+    combined = pd.concat(
+        [df.drop(columns=[c for c in ("PSABHtml",) if c in df.columns]).assign(Dimension=dim)
+         for dim, df in all_data.items() if not df.empty],
+        ignore_index=True,
+    )
+    st.download_button(
+        "Download all dimensions (combined CSV)",
+        combined.to_csv(index=False).encode("utf-8-sig"),
+        "ucoa_all_dimensions.csv",
+        "text/csv",
+    )
+    st.stop()
+
+if search_all:
     q = search
     what = "Searching" if q else "Showing"
-    st.caption(f"{what} all dimensions. The Type and fund-only filters apply when "
-               "*All dimensions* is unticked.")
+    st.caption(f"{what} all dimensions. Pick one dimension on the left to page through "
+               "every result and to use its Type and fund filters.")
     grand_total = 0
     GLOBAL_CAP = 10  # expanders shown per dimension
 
@@ -873,7 +906,7 @@ if search_all and (search or shared_filter_on):
                 show_detail(row, dim, dcfg)
         if len(hits) > GLOBAL_CAP:
             st.caption(f"Showing first {GLOBAL_CAP} of {len(hits)}. Type a search to narrow it, or "
-                       f"untick *All dimensions* and pick {dim} in the sidebar to page through all of them.")
+                       f"pick {dim} on the left to page through all of them.")
 
     if grand_total == 0:
         st.info("No codes match in any dimension.")

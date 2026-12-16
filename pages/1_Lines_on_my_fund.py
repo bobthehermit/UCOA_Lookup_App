@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT))          # lets this page import modules from the 
 import pandas as pd
 import streamlit as st
 
-from ui_common import setup_page
+from ui_common import data_as_of, setup_page
 
 # setup_page does the things every page shares: tab title, brand CSS, logo,
 # the page menu and the heading. See ui_common.py.
@@ -57,7 +57,9 @@ DIMS = {"fund": "ucoa_fund.csv", "function": "ucoa_function.csv", "object": "uco
 def load_lines() -> tuple[pd.DataFrame, str]:
     path = DATA_DIR / "chart_lines.parquet"
     df = pd.read_parquet(path)
-    built = datetime.fromtimestamp(path.stat().st_mtime).strftime("%b %d %Y")
+    # The real build date from data/_build_info.json (see build_info.py). A file's modification
+    # time is only a fallback: on Streamlit Cloud it is the deploy date, not the build date.
+    built = data_as_of(with_time=False)["lines"] or datetime.fromtimestamp(path.stat().st_mtime).strftime("%b %d %Y")
     return df, built
 
 

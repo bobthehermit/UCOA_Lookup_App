@@ -19,10 +19,13 @@ To add a page: add one line to PAGES below.
 """
 
 import base64
+import re
 from io import BytesIO
 from pathlib import Path
 
 import streamlit as st
+
+import build_info
 
 ROOT = Path(__file__).parent
 LOGO_PATH = ROOT / "300 DPI NM PED Logo JPEG.jpg"
@@ -38,7 +41,14 @@ PAGES = [
      "Test lines you plan to request against PSAB and SBB coding rules."),
     ("pages/3_Coding_rules.py",      "Coding rules",      ":material/gavel:",
      "The coding rules SBB applies when reviewing line requests."),
+    ("pages/4_Whats_new.py",         "What's new",        ":material/new_releases:",
+     "Changes to the tool and to the OBMS data behind it."),
 ]
+# Pages in the menu that don't get a card on the home page (the row stays at three tools).
+NO_CARD = {"pages/4_Whats_new.py"}
+
+DATA_DIR = ROOT / "data"
+CHANGELOG_PATH = ROOT / "CHANGELOG.md"
 
 BRAND_CSS = """
 <style>
@@ -70,6 +80,14 @@ a:hover { color: #1a474b; text-decoration: underline; }
 .stDownloadButton button:hover { background: #1a474b; }
 .stDownloadButton button p, .stDownloadButton button span { color: #fff !important; }
 [data-testid="stExpander"] { border: 0.5px solid #ececec; border-radius: 8px; }
+/* changelog labels (CHANGELOG.md → "What's new") */
+.cl-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px;
+          border-radius: 10px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
+.cl-app   { background: #e3eeee; color: #245d62; }
+.cl-codes { background: #fbf0d4; color: #7a5a12; }
+.cl-lines { background: #f6e6c8; color: #7a4a12; }
+.cl-rules { background: #ece6f3; color: #4f3b73; }
+.cl-maint { background: #eeeeea; color: #66665f; }
 </style>
 """
 
@@ -99,7 +117,7 @@ def sidebar_nav() -> None:
 
 def page_cards(skip: str = "") -> None:
     """A row of link cards (used on the home page to point at the other tools)."""
-    items = [p for p in PAGES if p[0] != skip and (ROOT / p[0]).exists()]
+    items = [p for p in PAGES if p[0] != skip and p[0] not in NO_CARD and (ROOT / p[0]).exists()]
     if not items:
         return
     for col, (path, label, icon, blurb) in zip(st.columns(len(items)), items):
@@ -124,3 +142,98 @@ def setup_page(title: str, tab_title: str | None = None) -> None:
         '<div class="ped-rule"><span class="g"></span><span class="t"></span></div>',
         unsafe_allow_html=True,
     )
+
+
+# ─── Data freshness ───────────────────────────────────────────────────
+# The build scripts write data/_build_info.json (see build_info.py). We show that instead of
+# a file's modification time, which on Streamlit Cloud is the deploy time, not the build time.
+
+def data_as_of(with_time: bool = True) -> dict[str, str]:
+    """{'codes': 'Dec 16, 2026, 1:43 PM MST', 'lines': ...}; '' for a build not on record."""
+    info = build_info.read(DATA_DIR)
+    return {k: build_info.when(info, k, with_time) for k in ("codes", "lines")}
+
+
+def sidebar_data_status() -> None:
+    """The 'pulled from OBMS' box in the sidebar."""
+    asof = data_as_of()
+    rows = [("Codes", asof["codes"]), ("Chart lines", asof["lines"])]
+    body = "  \n".join(f"**{label}:** {when or 'not on record'}" for label, when in rows)
+    st.sidebar.success(f"Pulled from OBMS  \n{body}")
+
+
+# ─── Changelog ────────────────────────────────────────────────────────
+# CHANGELOG.md is plain markdown, so it reads fine on GitHub too. Here we split it into
+# entries (one per "## " heading) and turn each bold label into a colored tag.
+
+CHANGELOG_LABELS = {          # label as written in CHANGELOG.md → CSS class
+    "App": "cl-app",
+    "Data · codes": "cl-codes",
+    "Data · chart lines": "cl-lines",
+    "Rules": "cl-rules",
+    "Maintenance": "cl-maint",
+}
+_LABEL_RE = re.compile(r"^- \*\*(" + "|".join(re.escape(k) for k in CHANGELOG_LABELS) + r")\*\* ?",
+                       re.MULTILINE)
+
+
+@st.cache_data(show_spinner=False)
+def load_changelog(mtime: float = 0.0) -> tuple[str, list[dict]]:
+    """(intro, entries). Each entry: {'heading': str, 'bullets': [(label, text), ...], 'other': str}.
+
+    `mtime` isn't used inside the function. It's there for the cache: st.cache_data keys the
+    stored result on the arguments, so passing the file's modification time means an edited
+    CHANGELOG.md is re-read and an unchanged one is not. (An argument whose name starts with
+    an underscore would be skipped by the cache, so this one deliberately has none.)
+    """
+    try:
+        text = CHANGELOG_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return "", []
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)   # maintainer notes stay out of the app
+    parts = re.split(r"^## ", text, flags=re.MULTILINE)
+    intro = re.sub(r"^# .*\n", "", parts[0]).strip()
+    entries = []
+    for part in parts[1:]:
+        heading, _, body = part.partition("\n")
+        bullets, other = [], []
+        for line in body.strip().splitlines():
+            m = _LABEL_RE.match(line)
+            if m:
+                bullets.append((m.group(1), line[m.end():].strip()))
+            elif line.strip():
+                other.append(line)
+        entries.append({"heading": heading.strip(), "bullets": bullets, "other": "\n".join(other)})
+    return intro, entries
+
+
+def changelog() -> tuple[str, list[dict]]:
+    mtime = CHANGELOG_PATH.stat().st_mtime if CHANGELOG_PATH.exists() else 0.0
+    return load_changelog(mtime)
+
+
+def tag_html(label: str) -> str:
+    return f'<span class="cl-tag {CHANGELOG_LABELS.get(label, "cl-maint")}">{label}</span>'
+
+
+def entry_markdown(entry: dict, labels: set[str] | None = None) -> str:
+    """One entry's bullets as markdown with colored tags; '' if no bullet matches `labels`."""
+    rows = [f"- {tag_html(lab)}{txt}" for lab, txt in entry["bullets"] if labels is None or lab in labels]
+    if not rows:
+        return ""
+    return "\n".join(rows) + ("\n\n" + entry["other"] if entry["other"] and labels is None else "")
+
+
+def sidebar_whats_new() -> None:
+    """Latest changelog entry in a sidebar expander, with a link to the full log."""
+    _, entries = changelog()
+    if not entries:
+        return
+    latest = entries[0]
+    with st.sidebar.expander(f"What's new · {latest['heading'].split(' — ')[0]}", expanded=False):
+        title = latest["heading"].partition(" — ")[2]
+        if title:
+            st.markdown(f"**{title}**")
+        st.markdown(entry_markdown(latest), unsafe_allow_html=True)
+        st.page_link("pages/4_Whats_new.py", label="All changes", icon=":material/history:")
+
