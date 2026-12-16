@@ -2,15 +2,29 @@
 
 Reference explorer for the New Mexico Uniform Chart of Accounts (UCOA), School Budget Bureau.
 
-## Data flow
+## Data flow: two OBMS reports, two builds
 
-    COA Configuration Report (OBMS, weekly) ─┐
-                                             ├─►  build_ucoa.py  ─►  data/ucoa_<dim>.csv  ─►  ucoa_reference.py (app)
-    PSAB Supplement 3 PDF (rare)  ─► psab_extract.py ─► psab/*.csv ─┘
+    1. CODES (what exists)
+    COA Configuration Report.csv ─┐
+                                  ├─► build_ucoa.py ─► data/ucoa_<dim>.csv ─► main app (search, code cards)
+    psab/*.csv (descriptions) ────┘
 
-- **COA report** = source of truth for which codes exist and their system flags.
-- **PSAB** = source of truth for descriptions (rebuilt only when PSAB updates, ~every few years).
-- **data/ucoa_*.csv** = generated source of truth the app reads. Never hand-edit. Commit after each build.
+    2. LINES (which fund/function/object/program/job class combos are open)
+    Chart Line Listing Report.csv ─► build_chart_lines.py ─► data/chart_lines.parquet    ─┬─► Lines on my fund
+                                                           data/fund_line_summary.csv    ├─► Check a request
+                                                           data/_chart_lines_audit.md    └─► "where is this code open?"
+                                     audit_rules.py ─────► data/_rules_audit.md (rules from config/rules.yaml)
+
+    3. DESCRIPTIONS (rare)
+    PSAB Supplement 3 PDF ─► psab_extract.py ─► psab/*.csv
+
+| Source | Tells the app | Size | In git? |
+|---|---|---|---|
+| COA Configuration Report | Which codes exist in OBMS and their flags (one row per code) | ~250 KB | Yes |
+| Chart Line Listing Report | Every open chart line (~1.5M rows) | ~280 MB | **No** (gitignored; only the built outputs are committed) |
+| PSAB Supplement 3 | Official names and descriptions | PDF | psab/*.csv yes |
+
+`data/` holds generated files. Never edit them by hand. Commit them after every build, so `git diff` shows what changed in OBMS.
 
 ## First-time setup (new or restored machine)
 
@@ -33,23 +47,67 @@ Run from the project folder in the VS Code terminal.
 
 If VS Code asks, pick the `.venv` interpreter (Cmd+Shift+P → "Python: Select Interpreter").
 
-## Weekly routine
+Note: `Chart Line Listing Report.csv` is not in GitHub. On a new machine, pull it again from OBMS (Refresh B) if you need to rebuild the lines.
 
-1. `source .venv/bin/activate` (skip if the prompt already shows `(.venv)`)
-2. `git pull`
-3. Pull a fresh COA Configuration Report from OBMS. Save it over `COA Configuration Report.csv` in this folder (keep the OBMS name, spaces and all).
-4. `python build_ucoa.py "COA Configuration Report.csv"` — quotes required because of the spaces.
-5. Review `data/_build_audit.md` (or `git diff --stat data/`) to see what changed in OBMS.
-6. `git add data "COA Configuration Report.csv" && git commit -m "UCOA refresh YYYY-MM-DD"`
-7. `git push`
-8. App picks it up on next load (or hit **Refresh data**).
+## Refresh routine
+
+Start every session with:
+
+    source .venv/bin/activate        # skip if the prompt already shows (.venv)
+    git pull
+
+### Refresh A: codes (weekly, or when funds/codes change)
+
+1. OBMS → **Reports** → **Administrative Reports** → **COA Configuration Report**. Export as CSV.
+2. Save it over `COA Configuration Report.csv` in this folder (keep the OBMS name, spaces and all).
+3. Build:
+
+        python build_ucoa.py "COA Configuration Report.csv"
+
+4. Review `data/_build_audit.md` (or `git diff --stat data/`).
+
+### Refresh B: chart lines (monthly, or after a batch of approved COA changes)
+
+1. OBMS → **Reports** → **Administrative Reports** → **Chart Line Listing Report**.
+   - Chart Of Accounts: the current year (e.g. `PED Uniform 2026-2027`)
+   - Start Fund `10000`, End Fund `62000` (all funds)
+   - **View Report**, then the save icon → **CSV**. Excel can't open it (too many rows); that's fine, the script reads it.
+2. Save it over `Chart Line Listing Report.csv` in this folder.
+3. Build the lines, then rerun the rules audit (it reads the new parquet):
+
+        python build_chart_lines.py "Chart Line Listing Report.csv"
+        python audit_rules.py
+
+4. Review `data/_chart_lines_audit.md`: lines added or removed since the last build. Anything you can't match to an approved request is worth a look. Then skim `data/_rules_audit.md`.
+
+Do Refresh A before B when you do both, so new codes have names when the lines show up.
+
+At a new fiscal year, pick the new chart of accounts in both reports. The script prints the chart name at the top of `_chart_lines_audit.md`; check it's the year you meant.
+
+### Commit and push
+
+    git add data "COA Configuration Report.csv"
+    git commit -m "UCOA refresh YYYY-MM-DD (codes + lines)"
+    git push
+
+(The 280 MB chart line CSV stays out of git on purpose.)
+
+The app picks up changes on its next load, or hit **Refresh data** in the sidebar (the cache otherwise holds data for an hour).
 
 ## When PSAB updates (rare)
 
-1. Export the PSAB Supplement 3 PDF to text → `psab.txt`.
-2. `python psab_extract.py psab.txt --out ./psab --coa-dir <parsed COA dir>`
-3. Commit `psab/`, then run the weekly build so descriptions flow into `data/`.
+1. `python psab_extract.py` on the new Supplement 3 PDF, output to `./psab` (see the script's header for options).
+2. Commit `psab/`, then run Refresh A so the descriptions flow into `data/`.
+
+## When coding rules change
+
+Edit `config/rules.yaml` (`proposed` first, `settled` once confirmed), then `python audit_rules.py` to see how much of the existing chart the rule touches. The *Coding rules* and *Check a request* pages read the YAML fresh, so no rebuild is needed.
 
 ## Run the app
 
     streamlit run ucoa_reference.py
+
+## Related
+
+- `docs/ucoa_update_process.md`: the SBB process for COA maintenance requests (who signs, steps, disputes).
+- `config/workflow.csv`: signers by fund.
